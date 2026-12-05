@@ -338,6 +338,10 @@ in {
         {
           package = pkgs.gnomeExtensions.vitals;
         }
+        {
+          # Annotate screenshots inside the native screenshot UI (arrows, shapes, pixelate)
+          package = pkgs.screenshot-annotator;
+        }
       ];
     };
   };

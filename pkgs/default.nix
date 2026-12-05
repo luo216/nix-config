@@ -10,6 +10,7 @@ pkgs: {
   kdraw = pkgs.callPackage ./kdraw.nix {};
   nps-ehang = pkgs.callPackage ./nps-ehang.nix {};
   qq = pkgs.callPackage ./qq.nix {};
+  screenshot-annotator = pkgs.callPackage ./screenshot-annotator.nix {};
   todesk = pkgs.callPackage ./todesk.nix {};
   wechat = pkgs.callPackage ./wechat.nix {};
   wemeet = pkgs.callPackage ./wemeet {};
