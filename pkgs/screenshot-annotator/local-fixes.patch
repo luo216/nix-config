@@ -1,0 +1,103 @@
+diff --git a/annotatorPanel.js b/annotatorPanel.js
+index 0441568..2d69027 100644
+--- a/annotatorPanel.js
++++ b/annotatorPanel.js
+@@ -15,6 +15,7 @@ import Cairo     from 'gi://cairo';
+ import * as Screenshot from 'resource:///org/gnome/shell/ui/screenshot.js';
+ 
+ const TOOLS = [
++    {id:'pen',       icon:'pen-annotator-symbolic',       tooltip:'Pluma — dibujo libre'},
+     {id:'highlight', icon:'highlight-annotator-symbolic', tooltip:'Marcador — resaltar área'},
+     {id:'rect',      icon:'rect-annotator-symbolic',      tooltip:'Rectángulo — arrastra para dibujar'},
+     {id:'circle',    icon:'circle-annotator-symbolic',    tooltip:'Elipse — arrastra para dibujar'},
+@@ -403,7 +404,11 @@ export class AnnotatorPanel {
+         if (this._textEntry) { this._commitText(); return Clutter.EVENT_STOP; }
+         if (this._activeTool === 'text') { this._startText(x,y); return Clutter.EVENT_STOP; }
+         this._isDrawing = true;
+-        this._currentStroke = {tool:this._activeTool, color:{...this._color}, width:this._width, x1:x,y1:y,x2:x,y2:y};
++        const color = this._activeTool === 'pen'
++            ? {...this._color, a: Math.max(this._color.a ?? 0.9, 0.9)}
++            : {...this._color};
++        this._currentStroke = {tool:this._activeTool, color, width:this._width, x1:x,y1:y,x2:x,y2:y};
++        if (this._activeTool === 'pen') this._currentStroke.points = [[x,y]];
+         return Clutter.EVENT_STOP;
+     }
+ 
+@@ -411,6 +416,11 @@ export class AnnotatorPanel {
+         if (!this._isDrawing || !this._currentStroke) return Clutter.EVENT_PROPAGATE;
+         const [x,y] = e.get_coords();
+         this._currentStroke.x2 = x; this._currentStroke.y2 = y;
++        if (this._currentStroke.tool === 'pen') {
++            const pts = this._currentStroke.points;
++            const [lx,ly] = pts[pts.length-1];
++            if (Math.hypot(x-lx,y-ly) >= 1.5) pts.push([x,y]);
++        }
+         this._drawArea?.queue_repaint(); return Clutter.EVENT_STOP;
+     }
+ 
+@@ -418,8 +428,11 @@ export class AnnotatorPanel {
+         if (!this._isDrawing || !this._currentStroke) return Clutter.EVENT_PROPAGATE;
+         const [x,y] = e.get_coords();
+         this._currentStroke.x2 = x; this._currentStroke.y2 = y;
+-        if (Math.abs(x-this._currentStroke.x1)>2||Math.abs(y-this._currentStroke.y1)>2)
+-            this._strokes.push(this._currentStroke);
++        const s = this._currentStroke;
++        const keep = s.tool === 'pen'
++            ? (s.points?.length ?? 0) >= 2
++            : Math.abs(x-s.x1)>2 || Math.abs(y-s.y1)>2;
++        if (keep) this._strokes.push(s);
+         this._currentStroke = null; this._isDrawing = false;
+         this._drawArea?.queue_repaint(); return Clutter.EVENT_STOP;
+     }
+@@ -510,7 +523,7 @@ export class AnnotatorPanel {
+                 for (const s of vecStrokes) renderStroke(ctx, s);
+                 surface.flush();
+                 const tmp = `${path}.ann.tmp`;
+-                surface.writeToPng(tmp);
++                surface.writeToPNG(tmp);
+                 const annoPb = GdkPixbuf.Pixbuf.new_from_file(tmp);
+                 GLib.unlink(tmp);
+                 if (!pixbuf.has_alpha) pixbuf = pixbuf.add_alpha(false, 0, 0, 0);
+@@ -569,10 +582,17 @@ for s in d['strokes']:
+    ct.move_to(x2,y2);ct.line_to(x2-hl*math.cos(an-sp),y2-hl*math.sin(an-sp))
+    ct.move_to(x2,y2);ct.line_to(x2-hl*math.cos(an+sp),y2-hl*math.sin(an+sp));ct.stroke()
+  elif t=='text':ct.set_font_size(max(14,s['width']*5));ct.move_to(x1,y1);ct.show_text(s.get('text',''))
++ elif t=='pen':
++  pts=s.get('points',[])
++  if len(pts)>=2:
++   ct.set_line_width(s['width']);ct.set_line_cap(cairo.LineCap.ROUND);ct.set_line_join(cairo.LineJoin.ROUND)
++   ct.move_to(pts[0][0],pts[0][1])
++   for p in pts[1:]:ct.line_to(p[0],p[1])
++   ct.stroke()
+ sf.write_to_png(d['path'])
+ sys.exit(0)`;
+         const inp = JSON.stringify({path,gx,gy,scale,strokes:vecStrokes.map(s=>({
+-            tool:s.tool,color:s.color,width:s.width,x1:s.x1,y1:s.y1,x2:s.x2??s.x1,y2:s.y2??s.y1,text:s.text??''
++            tool:s.tool,color:s.color,width:s.width,x1:s.x1,y1:s.y1,x2:s.x2??s.x1,y2:s.y2??s.y1,text:s.text??'',points:s.points??[]
+         }))});
+         await new Promise((res,rej) => {
+             try {
+@@ -591,6 +611,16 @@ function renderStroke(ctx, s) {
+     const c = s.color;
+     ctx.setSourceRGBA(c.r, c.g, c.b, c.a);
+     switch (s.tool) {
++    case 'pen': {
++        const pts = s.points ?? [];
++        if (pts.length < 2) break;
++        ctx.setLineWidth(s.width);
++        ctx.setLineCap(Cairo.LineCap.ROUND);
++        ctx.setLineJoin(Cairo.LineJoin.ROUND);
++        ctx.moveTo(pts[0][0], pts[0][1]);
++        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
++        ctx.stroke(); break;
++    }
+     case 'highlight':
+         ctx.rectangle(Math.min(s.x1,s.x2),Math.min(s.y1,s.y2),Math.abs(s.x2-s.x1),Math.abs(s.y2-s.y1));
+         ctx.fill(); break;
+diff --git a/icons/pen-annotator-symbolic.svg b/icons/pen-annotator-symbolic.svg
+new file mode 100644
+index 0000000..b1bc6c4
+--- /dev/null
++++ b/icons/pen-annotator-symbolic.svg
+@@ -0,0 +1 @@
++<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3" stroke="#eeeeec" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>

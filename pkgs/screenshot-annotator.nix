@@ -19,9 +19,12 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   nativeBuildInputs = [glib.dev];
 
   # Upstream ships no LICENSE file, so keep the source pinned upstream instead
-  # of vendoring it. If a GNOME Shell upgrade breaks the private screenshot UI
-  # APIs this extension hooks, patch it locally through this list.
-  patches = [];
+  # of vendoring it. Local fixes ride through this list:
+  # - correct cairo writeToPng -> writeToPNG (GJS binding only has the latter;
+  #   the TypeError made saves fall into a python3+pycairo fallback that is
+  #   absent on NixOS, silently dropping every annotation)
+  # - add a freehand pen tool (upstream only has area-based tools)
+  patches = [./screenshot-annotator/local-fixes.patch];
 
   dontConfigure = true;
   dontBuild = true;
