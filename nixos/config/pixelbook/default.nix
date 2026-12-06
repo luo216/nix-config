@@ -213,10 +213,7 @@ in {
         user = primaryUser;
       };
     };
-    printing = {
-      enable = true;
-      drivers = with pkgs; [brlaser];
-    };
+    printing.enable = true;
     network-printers = {
       enable = true;
       printers = [
