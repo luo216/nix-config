@@ -43,7 +43,6 @@ in {
   services.mihomo = {
     enable = true;
     tunMode = true;
-    webui = pkgs.zashboard;
     configFile = configFile;
   };
 
