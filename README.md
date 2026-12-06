@@ -124,10 +124,16 @@ Build a system without activating it:
 nix build --no-link path:.#nixosConfigurations.hasee.config.system.build.toplevel
 ```
 
-Deploy a configured host:
+Deploy a configured host (`deploy = true` entries: `pixelbook`, `vps`):
 
 ```bash
-nix run .#deploy -- .#hasee
+nix run .#deploy -- .#pixelbook
+```
+
+Rebuild a local host (`deploy = false`, e.g. `hasee`):
+
+```bash
+sudo nixos-rebuild switch --flake .#hasee
 ```
 
 Reinstall a host from scratch (details in [Installation](#installation)):

@@ -21,11 +21,11 @@ in {
     outputs.nixosModules.docker-easyconnect
     outputs.nixosModules.dnsmasq-dhcp
     outputs.nixosModules.kdraw
+    outputs.nixosModules.mihomo
     outputs.nixosModules.nps-ehang
     outputs.nixosModules.ventoy-insecure
     outputs.nixosModules.wine-gui-tools
-    outputs.nixosModules.virtualizationHost
-    ./mihomo.nix
+    outputs.nixosModules.virtualization-host
   ];
 
   boot = {
@@ -377,7 +377,7 @@ in {
       adminPassword = secrets.defaultPasswd;
       allowPorts = ["20000-20100"];
     };
-    virtualizationHost.enable = true;
+    virtualization-host.enable = true;
     wine-gui-tools.enable = true;
     cf-ipv6-ddns = {
       enable = true;

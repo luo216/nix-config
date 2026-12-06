@@ -7,8 +7,10 @@ nixos/users/
 ├── hasee/
 │   ├── steve/default.nix
 │   └── root/default.nix
-└── pixelbook/
-    ├── steve/default.nix
+├── pixelbook/
+│   ├── steve/default.nix
+│   └── root/default.nix
+└── vps/
     └── root/default.nix
 ```
 

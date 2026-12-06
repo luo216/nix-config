@@ -4,9 +4,9 @@
   pkgs,
   ...
 }: let
-  cfg = config.services.virtualizationHost;
+  cfg = config.services.virtualization-host;
 in {
-  options.services.virtualizationHost.enable =
+  options.services.virtualization-host.enable =
     lib.mkEnableOption "libvirt + virt-manager host setup";
 
   config = lib.mkIf cfg.enable {

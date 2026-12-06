@@ -22,12 +22,17 @@
 
 | Module | Purpose |
 |--------|---------|
+| `cpa` | CLI Proxy API system service |
+| `cf-ipv6-ddns` | Cloudflare IPv6 DDNS updater |
 | `docker-easyconnect` | EasyConnect VPN container |
 | `dnsmasq-dhcp` | Optional DHCP server |
+| `kdraw` | 奎享 writing-robot host software and serial permissions |
+| `mihomo` | Mihomo proxy daemon (Clash Verge replacement) |
 | `network-printers` | Declarative network printers |
 | `nps-ehang` | NPS reverse proxy service |
 | `pixelbook-go-audio` | Pixelbook Go AVS audio support |
-| `virtualizationHost` | libvirt, QEMU, virt-manager, and TPM support |
+| `removable-storage` | Removable media drivers and repair tools |
+| `virtualization-host` | libvirt, QEMU, virt-manager, and TPM support |
 | `ventoy-insecure` | Ventoy insecure-package allowance |
 | `wine-gui-tools` | Wine GUI runtime support |
 
@@ -43,6 +48,8 @@ nixos/users/<hostname>/<username>/default.nix
 
 ## Templates
 
-`modules/templates/` contains static assets used by modules, including
-wallpapers, certificates, input-method themes, tmux files, and Pixelbook audio
-firmware. Third-party plugin README files are preserved unchanged.
+`modules/templates/` contains static assets used by modules, one folder per
+template: wallpapers, certificates, input-method themes, tmux files, Pixelbook
+audio firmware, and the mihomo runtime config template (placeholders are
+substituted from `secrets/local.nix` at eval time). Third-party plugin README
+files are preserved unchanged.

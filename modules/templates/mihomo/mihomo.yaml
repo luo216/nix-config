@@ -1,6 +1,8 @@
-# Mihomo runtime config for hasee (replaces Clash Verge, 2026-12-06).
-# Placeholders are substituted at eval time from secrets/local.nix (git-crypt),
-# so real secrets never enter this file.
+# Mihomo runtime config shared by hasee and pixelbook (replaces Clash Verge,
+# 2026-12-06).
+# Template for the shared mihomo module (modules/nixos/mihomo.nix). Placeholders
+# are substituted at eval time from secrets/local.nix (git-crypt), so real
+# secrets never enter this file.
 #
 # Rules, DNS and rule-providers are the airport subscription's effective set
 # (Clash Verge merged output), kept verbatim; nodes come from the subscription

@@ -15,6 +15,7 @@ both as Flake packages and through the `additions` overlay.
 | `kdraw` | 奎享雕刻 writing-robot host software (bundled JRE) |
 | `nps-ehang` | Customized NPS reverse proxy package |
 | `qq` | QQ Linux client |
+| `screenshot-annotator` | GNOME screenshot annotation shell extension |
 | `todesk` | ToDesk remote desktop client (FHS environment) |
 | `wechat` | WeChat Linux client |
 | `wemeet` | Tencent Meeting with local compatibility fixes |

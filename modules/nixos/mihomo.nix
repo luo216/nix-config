@@ -1,5 +1,7 @@
-# Mihomo proxy daemon for hasee, replacing the Clash Verge GUI (2026-12-06).
-# Runtime YAML lives in ./mihomo.yaml; secrets are substituted at eval time.
+# Mihomo proxy daemon shared by hasee and pixelbook, replacing the Clash Verge
+# GUI (hasee 2026-12-06, pixelbook 2026-12-06). The runtime YAML template lives
+# in ../templates/mihomo/mihomo.yaml; hosts opt in by importing this module once, and
+# secrets are substituted at eval time.
 {
   lib,
   outputs,
@@ -13,7 +15,7 @@
     (lib.replaceStrings
       ["@MIHOMO_SECRET@" "@MIHOMO_SUB_URL@"]
       [secrets.mihomoSecret secrets.mihomoSubUrl]
-      (builtins.readFile ./mihomo.yaml));
+      (builtins.readFile ../templates/mihomo/mihomo.yaml));
 
   # The subscription host stalls on direct fetches from this network, so the
   # refresh goes through the local mixed-port first; nodes cached in sub.yaml
