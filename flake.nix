@@ -1,5 +1,5 @@
 {
-  description = "NixOS configuration deployed with deploy-rs";
+  description = "Multi-host NixOS and Home Manager configuration";
 
   nixConfig = {
     # NOTE: mirror.sjtu.edu.cn hangs behind a TLS-intercepting VPN (handshake

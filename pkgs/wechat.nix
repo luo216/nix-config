@@ -2,8 +2,7 @@
   lib,
   appimageTools,
   fetchurl,
-}:
-let
+}: let
   pname = "wechat";
   version = "4.1.1.4";
 
@@ -18,16 +17,16 @@ let
     # pkexec 把 payload 安装到 /opt，无法在只读的 Nix store 中运行。这里直接解开
     # payload，并用一个只负责 exec 的 AppRun 代替原安装器。
     postExtract = ''
-      tar -xf "$out/wechat-payload.tar" -C "$out"
-      rm -f "$out/wechat-payload.tar" "$out/wechat-payload.sha256" "$out/install-apparmor.sh"
+            tar -xf "$out/wechat-payload.tar" -C "$out"
+            rm -f "$out/wechat-payload.tar" "$out/wechat-payload.sha256" "$out/install-apparmor.sh"
 
-      cat > "$out/AppRun" <<'EOF'
-#!/bin/sh
-APPDIR="$(dirname "$(readlink -f "$0")")"
-export APPDIR
-exec "$APPDIR/wechat" "$@"
-EOF
-      chmod +x "$out/AppRun"
+            cat > "$out/AppRun" <<'EOF'
+      #!/bin/sh
+      APPDIR="$(dirname "$(readlink -f "$0")")"
+      export APPDIR
+      exec "$APPDIR/wechat" "$@"
+      EOF
+            chmod +x "$out/AppRun"
     '';
   };
 in

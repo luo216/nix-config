@@ -1,4 +1,4 @@
-# Standalone Home Manager configurations — <user>@<host> per host.
+# Standalone Home Manager configurations for non-NixOS hosts — <user>@<host>.
 {
   hosts,
   inputs,
@@ -7,7 +7,7 @@
   pkgsFor,
   home-manager,
 }: let
-  standaloneHosts = builtins.filter (host: !(host.withHomeManager or false)) hosts;
+  standaloneHosts = builtins.filter (host: !(host.nixos or false)) hosts;
 
   hasHome = host: username: let
     homeFile = "home-manager/${host.hostname}/${username}/default.nix";

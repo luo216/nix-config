@@ -41,8 +41,7 @@
   opencv4WithoutCuda,
   pipewire,
   fetchgit,
-}:
-let
+}: let
   # for mitigating file transfer crashes
   libwemeetwrap = stdenv.mkDerivation {
     pname = "libwemeetwrap";
@@ -56,7 +55,7 @@ let
 
     dontWrapQtApps = true;
 
-    nativeBuildInputs = [ pkg-config ];
+    nativeBuildInputs = [pkg-config];
 
     buildInputs = [
       openssl
@@ -98,7 +97,7 @@ let
     dontUnpack = true;
     dontWrapQtApps = true;
 
-    nativeBuildInputs = [ pkg-config ];
+    nativeBuildInputs = [pkg-config];
 
     buildInputs = [
       libx11
@@ -179,8 +178,8 @@ let
     dontUnpack = true;
     dontWrapQtApps = true;
 
-    nativeBuildInputs = [ pkg-config ];
-    buildInputs = [ dbus ];
+    nativeBuildInputs = [pkg-config];
+    buildInputs = [dbus];
 
     buildPhase = ''
       runHook preBuild
@@ -206,107 +205,105 @@ let
     };
   };
 
-  selectSystem =
-    attrs:
+  selectSystem = attrs:
     attrs.${stdenv.hostPlatform.system}
       or (throw "wemeet: ${stdenv.hostPlatform.system} is not supported");
 in
-stdenv.mkDerivation {
-  pname = "wemeet";
-  version = "3.26.10.401";
+  stdenv.mkDerivation {
+    pname = "wemeet";
+    version = "3.26.10.401";
 
-  src = selectSystem {
-    x86_64-linux = fetchurl {
-      url = "https://updatecdn.meeting.qq.com/cos/72e0e0023e1d1e6d4123fba28821aea1/TencentMeeting_0300000000_3.26.10.401_x86_64_default.publish.officialwebsite.deb";
-      hash = "sha256-cPN7ApIJwO+RvpgT7r9mUMbLmgD3xxhJAVh3Pi/mrK8=";
+    src = selectSystem {
+      x86_64-linux = fetchurl {
+        url = "https://updatecdn.meeting.qq.com/cos/72e0e0023e1d1e6d4123fba28821aea1/TencentMeeting_0300000000_3.26.10.401_x86_64_default.publish.officialwebsite.deb";
+        hash = "sha256-cPN7ApIJwO+RvpgT7r9mUMbLmgD3xxhJAVh3Pi/mrK8=";
+      };
+      aarch64-linux = fetchurl {
+        url = "https://updatecdn.meeting.qq.com/cos/c06d6bc4a3370dbfb2f43bbc6ff8969e/TencentMeeting_0300000000_3.26.10.401_arm64_default.publish.officialwebsite.deb";
+        hash = "sha256-W50E1bmqJLPDU7FY0qNKPlh1z8A9Ez1Gc+NrHQhBwgI=";
+      };
     };
-    aarch64-linux = fetchurl {
-      url = "https://updatecdn.meeting.qq.com/cos/c06d6bc4a3370dbfb2f43bbc6ff8969e/TencentMeeting_0300000000_3.26.10.401_arm64_default.publish.officialwebsite.deb";
-      hash = "sha256-W50E1bmqJLPDU7FY0qNKPlh1z8A9Ez1Gc+NrHQhBwgI=";
+
+    nativeBuildInputs = [
+      dpkg
+      autoPatchelfHook
+      makeWrapper
+    ];
+
+    buildInputs = [
+      nss
+      libx11
+      libsm
+      libice
+      libxtst
+      desktop-file-utils
+      libpulseaudio
+      libgcrypt
+      dbus
+      systemd
+      udev
+      libGL
+      fontconfig
+      freetype
+      openssl
+      wayland
+      libdrm
+      harfbuzz
+      openldap
+      curl
+      nghttp2
+      libunwind
+      alsa-lib
+      libidn2
+      rtmpdump
+      libpsl
+      libkrb5
+      xkeyboard_config
+    ];
+
+    installPhase = ''
+      runHook preInstall
+
+      mkdir -p $out/app
+      cp -r opt/wemeet $out/app/wemeet
+      cp -r usr/share $out/share
+      # bundled libcurl depends on openssl 1.1 which is not available in nixpkgs
+      rm -f $out/app/wemeet/lib/libcurl.so
+      substituteInPlace $out/share/applications/wemeetapp.desktop \
+        --replace-fail "/opt/wemeet/wemeetapp.sh" "wemeet" \
+        --replace-fail "/opt/wemeet/wemeet.svg" "wemeet"
+      substituteInPlace $out/app/wemeet/bin/qt.conf \
+        --replace-fail "Prefix = ../" "Prefix = $out/app/wemeet/lib"
+      cp -r $out/app/wemeet/icons $out/share/icons || true
+      install -Dm0644 $out/app/wemeet/wemeet.svg $out/share/icons/hicolor/scalable/apps/wemeet.svg
+      ln -s $out/app/wemeet/bin/raw/xcast.conf $out/app/wemeet/bin/xcast.conf
+      ln -s $out/app/wemeet/plugins $out/app/wemeet/lib/plugins
+      ln -s $out/app/wemeet/resources $out/app/wemeet/lib/resources
+      ln -s $out/app/wemeet/translations $out/app/wemeet/lib/translations
+
+      runHook postInstall
+    '';
+
+    postInstall = selectSystem {
+      x86_64-linux = ''
+        # According to @mnixry:
+        #   The thing is, it's a coroutine library that involves a series of low-level operations like stack and register restoration and saving, so there's quite a bit of code that looks like hand-written assembly.
+        #   Then they apparently changed the usage of co_jump_to_link, but the registers used in the assembly weren't updated accordingly.
+        #   And then under certain versions of libc/libcpp implementations, that original register happens to have a value, so the tests also pass.
+
+        # cmp rdi, 0 -> cmp r12, 0, at co_jump_to_link to address coroutine context resume issue
+        echo -ne '\x49\x83\xfc\x00' | dd of=$out/app/wemeet/lib/libwemeet_base.so bs=1 seek=$((0x94c833)) conv=notrunc
+      '';
+      aarch64-linux = ''
+        # I don't know if aarch64-linux version needs similar patch, I don't have aarch64 device.
+      '';
     };
-  };
 
-  nativeBuildInputs = [
-    dpkg
-    autoPatchelfHook
-    makeWrapper
-  ];
-
-  buildInputs = [
-    nss
-    libx11
-    libsm
-    libice
-    libxtst
-    desktop-file-utils
-    libpulseaudio
-    libgcrypt
-    dbus
-    systemd
-    udev
-    libGL
-    fontconfig
-    freetype
-    openssl
-    wayland
-    libdrm
-    harfbuzz
-    openldap
-    curl
-    nghttp2
-    libunwind
-    alsa-lib
-    libidn2
-    rtmpdump
-    libpsl
-    libkrb5
-    xkeyboard_config
-  ];
-
-  installPhase = ''
-    runHook preInstall
-
-    mkdir -p $out/app
-    cp -r opt/wemeet $out/app/wemeet
-    cp -r usr/share $out/share
-    # bundled libcurl depends on openssl 1.1 which is not available in nixpkgs
-    rm -f $out/app/wemeet/lib/libcurl.so
-    substituteInPlace $out/share/applications/wemeetapp.desktop \
-      --replace-fail "/opt/wemeet/wemeetapp.sh" "wemeet" \
-      --replace-fail "/opt/wemeet/wemeet.svg" "wemeet"
-    substituteInPlace $out/app/wemeet/bin/qt.conf \
-      --replace-fail "Prefix = ../" "Prefix = $out/app/wemeet/lib"
-    cp -r $out/app/wemeet/icons $out/share/icons || true
-    install -Dm0644 $out/app/wemeet/wemeet.svg $out/share/icons/hicolor/scalable/apps/wemeet.svg
-    ln -s $out/app/wemeet/bin/raw/xcast.conf $out/app/wemeet/bin/xcast.conf
-    ln -s $out/app/wemeet/plugins $out/app/wemeet/lib/plugins
-    ln -s $out/app/wemeet/resources $out/app/wemeet/lib/resources
-    ln -s $out/app/wemeet/translations $out/app/wemeet/lib/translations
-
-    runHook postInstall
-  '';
-
-  postInstall = selectSystem {
-    x86_64-linux = ''
-      # According to @mnixry:
-      #   The thing is, it's a coroutine library that involves a series of low-level operations like stack and register restoration and saving, so there's quite a bit of code that looks like hand-written assembly.
-      #   Then they apparently changed the usage of co_jump_to_link, but the registers used in the assembly weren't updated accordingly.
-      #   And then under certain versions of libc/libcpp implementations, that original register happens to have a value, so the tests also pass.
-
-      # cmp rdi, 0 -> cmp r12, 0, at co_jump_to_link to address coroutine context resume issue
-      echo -ne '\x49\x83\xfc\x00' | dd of=$out/app/wemeet/lib/libwemeet_base.so bs=1 seek=$((0x94c833)) conv=notrunc
-    '';
-    aarch64-linux = ''
-      # I don't know if aarch64-linux version needs similar patch, I don't have aarch64 device.
-    '';
-  };
-
-  # set LP_NUM_THREADS limit the number of cores used by rendering
-  # set XDG_SESSION_TYPE; unset WAYLAND_DISPLAY getting border shadows to work
-  # set QT_STYLE_OVERRIDE solve the color of the font is not visible when using the included Qt
-  # set IBUS_USE_PORTAL fix ibus
-  preFixup =
-    let
+    # set LP_NUM_THREADS limit the number of cores used by rendering
+    # set XDG_SESSION_TYPE; unset WAYLAND_DISPLAY getting border shadows to work
+    # set QT_STYLE_OVERRIDE solve the color of the font is not visible when using the included Qt
+    # set IBUS_USE_PORTAL fix ibus
+    preFixup = let
       baseWrapperArgs = [
         "--set LP_NUM_THREADS 2"
         "--set QT_STYLE_OVERRIDE fusion"
@@ -320,37 +317,38 @@ stdenv.mkDerivation {
         "--prefix QT_PLUGIN_PATH : $out/app/wemeet/plugins"
       ];
       preloadFixes = "${libwemeetwrap}/lib/libwemeetwrap.so:${wemeet-x11-fix}/lib/libwemeet-x11-fix.so:${wemeet-camera-fix}/lib/libwemeet-camera-fix.so:${wemeet-portal-fix}/lib/libwemeet-portal-fix.so";
-      wrapperArgs = baseWrapperArgs ++ [
-        # Run the UI under XWayland: native Wayland forbids client-side
-        # window positioning/moving (share toolbar) and blocks background
-        # clipboard access (remote-control clipboard sync). Screen sharing
-        # still goes through the portal thanks to WEMEET_XWAYLAND below.
-        "--set XDG_SESSION_TYPE x11"
-        "--set QT_QPA_PLATFORM xcb"
-        "--set QT_AUTO_SCREEN_SCALE_FACTOR 1"
-        "--unset WAYLAND_DISPLAY"
-        # WeMeet's internal IsUseXDGDesktopPortal() gates on this variable;
-        # without it the client falls back to legacy X11 capture (black
-        # frames on Wayland) instead of using the ScreenCast portal.
-        "--set WEMEET_XWAYLAND 1"
-        "--prefix LD_PRELOAD : ${preloadFixes}"
-      ];
-    in
-    ''
+      wrapperArgs =
+        baseWrapperArgs
+        ++ [
+          # Run the UI under XWayland: native Wayland forbids client-side
+          # window positioning/moving (share toolbar) and blocks background
+          # clipboard access (remote-control clipboard sync). Screen sharing
+          # still goes through the portal thanks to WEMEET_XWAYLAND below.
+          "--set XDG_SESSION_TYPE x11"
+          "--set QT_QPA_PLATFORM xcb"
+          "--set QT_AUTO_SCREEN_SCALE_FACTOR 1"
+          "--unset WAYLAND_DISPLAY"
+          # WeMeet's internal IsUseXDGDesktopPortal() gates on this variable;
+          # without it the client falls back to legacy X11 capture (black
+          # frames on Wayland) instead of using the ScreenCast portal.
+          "--set WEMEET_XWAYLAND 1"
+          "--prefix LD_PRELOAD : ${preloadFixes}"
+        ];
+    in ''
       makeWrapper $out/app/wemeet/bin/wemeetapp $out/bin/wemeet \
         ${lib.concatStringsSep " " wrapperArgs}
     '';
 
-  meta = {
-    description = "Tencent Video Conferencing";
-    homepage = "https://wemeet.qq.com";
-    license = lib.licenses.unfree;
-    mainProgram = "wemeet";
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-    ];
-    sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
-    maintainers = with lib.maintainers; [ wrvsrx ];
-  };
-}
+    meta = {
+      description = "Tencent Video Conferencing";
+      homepage = "https://wemeet.qq.com";
+      license = lib.licenses.unfree;
+      mainProgram = "wemeet";
+      platforms = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      sourceProvenance = with lib.sourceTypes; [binaryNativeCode];
+      maintainers = with lib.maintainers; [wrvsrx];
+    };
+  }

@@ -23,7 +23,7 @@ in
       inherit (lib) pkgsFor;
     })
     (import ./apps.nix {
-      inherit inputs nixpkgs self;
+      inherit inputs;
       inherit (lib) forAllSystems;
     })
     (import ./deploy.nix {inherit hosts self deploy-rs;})

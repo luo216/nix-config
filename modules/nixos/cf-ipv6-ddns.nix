@@ -74,14 +74,14 @@ in {
         if [ -z "$IPV6" ]; then
           # Fallback to any global IPv6 if non-temporary address is not present
           ${
-            if cfg.interface != null
-            then ''
-              IPV6="$(ip -6 -o addr show dev "${cfg.interface}" scope global | awk '{print $4}' | cut -d/ -f1 | head -n1)"
-            ''
-            else ''
-              IPV6="$(ip -6 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n1)"
-            ''
-          }
+          if cfg.interface != null
+          then ''
+            IPV6="$(ip -6 -o addr show dev "${cfg.interface}" scope global | awk '{print $4}' | cut -d/ -f1 | head -n1)"
+          ''
+          else ''
+            IPV6="$(ip -6 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n1)"
+          ''
+        }
         fi
 
         if [ -z "$IPV6" ]; then
@@ -102,32 +102,33 @@ in {
         fi
 
         ${lib.concatMapStringsSep "\n" (record: ''
-          echo "Checking AAAA record for ${record}..."
-          REC_RES="$(curl -sf -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?type=AAAA&name=${record}" \
-            -H "Authorization: Bearer $TOKEN" \
-            -H "Content-Type: application/json")"
-          REC_ID="$(echo "$REC_RES" | jq -r '.result[0].id // empty')"
-          REC_IP="$(echo "$REC_RES" | jq -r '.result[0].content // empty')"
+            echo "Checking AAAA record for ${record}..."
+            REC_RES="$(curl -sf -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?type=AAAA&name=${record}" \
+              -H "Authorization: Bearer $TOKEN" \
+              -H "Content-Type: application/json")"
+            REC_ID="$(echo "$REC_RES" | jq -r '.result[0].id // empty')"
+            REC_IP="$(echo "$REC_RES" | jq -r '.result[0].content // empty')"
 
-          if [ "$REC_IP" = "$IPV6" ]; then
-            echo "Record for ${record} is already up to date ($IPV6)."
-          else
-            if [ -n "$REC_ID" ]; then
-              echo "Updating ${record} from $REC_IP to $IPV6..."
-              curl -sf -X PUT "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$REC_ID" \
-                -H "Authorization: Bearer $TOKEN" \
-                -H "Content-Type: application/json" \
-                -d "{\"type\":\"AAAA\",\"name\":\"${record}\",\"content\":\"$IPV6\",\"ttl\":60,\"proxied\":false}" >/dev/null
+            if [ "$REC_IP" = "$IPV6" ]; then
+              echo "Record for ${record} is already up to date ($IPV6)."
             else
-              echo "Creating AAAA record ${record} -> $IPV6..."
-              curl -sf -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" \
-                -H "Authorization: Bearer $TOKEN" \
-                -H "Content-Type: application/json" \
-                -d "{\"type\":\"AAAA\",\"name\":\"${record}\",\"content\":\"$IPV6\",\"ttl\":60,\"proxied\":false}" >/dev/null
+              if [ -n "$REC_ID" ]; then
+                echo "Updating ${record} from $REC_IP to $IPV6..."
+                curl -sf -X PUT "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$REC_ID" \
+                  -H "Authorization: Bearer $TOKEN" \
+                  -H "Content-Type: application/json" \
+                  -d "{\"type\":\"AAAA\",\"name\":\"${record}\",\"content\":\"$IPV6\",\"ttl\":60,\"proxied\":false}" >/dev/null
+              else
+                echo "Creating AAAA record ${record} -> $IPV6..."
+                curl -sf -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" \
+                  -H "Authorization: Bearer $TOKEN" \
+                  -H "Content-Type: application/json" \
+                  -d "{\"type\":\"AAAA\",\"name\":\"${record}\",\"content\":\"$IPV6\",\"ttl\":60,\"proxied\":false}" >/dev/null
+              fi
+              echo "Successfully updated ${record} to $IPV6"
             fi
-            echo "Successfully updated ${record} to $IPV6"
-          fi
-        '') cfg.records}
+          '')
+          cfg.records}
       '';
     };
 

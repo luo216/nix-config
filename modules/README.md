@@ -12,6 +12,7 @@
 | `customFcitx5` | `programs.customFcitx5` | Chinese input method |
 | `customFonts` | `programs.customFonts` | User fonts and fontconfig |
 | `customGhostty` | `programs.customGhostty` | Ghostty terminal |
+| `customLftp` | `programs.customLftp` | lftp with GBK defaults |
 | `customRainbarf` | `programs.customRainbarf` | tmux resource monitor |
 | `customTemplates` | `programs.customTemplates` | Static file mappings |
 | `customTmux` | `programs.customTmux` | tmux configuration |
@@ -22,7 +23,6 @@
 
 | Module | Purpose |
 |--------|---------|
-| `cpa` | CLI Proxy API system service |
 | `cf-ipv6-ddns` | Cloudflare IPv6 DDNS updater |
 | `docker-easyconnect` | EasyConnect VPN container |
 | `dnsmasq-dhcp` | Optional DHCP server |

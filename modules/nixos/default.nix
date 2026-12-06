@@ -1,7 +1,6 @@
-# Add your reusable NixOS modules to this directory, on their own file (https://nixos.wiki/wiki/Module).
-# These should be stuff you would like to share with others, not your personal configurations.
+# Reusable NixOS option modules, one per file, registered here as
+# outputs.nixosModules.<name>. File and attribute names use kebab-case.
 {
-  cpa = import ./cpa.nix;
   cf-ipv6-ddns = import ./cf-ipv6-ddns.nix;
   docker-easyconnect = import ./docker-easyconnect.nix;
   dnsmasq-dhcp = import ./dnsmasq-dhcp.nix;

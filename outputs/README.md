@@ -25,15 +25,13 @@ For each host with `nixos = true` in `outputs/hosts.nix`,
 4. Adds each `nixosModule` to `nixosSystem`.
 5. Integrates HM for `primaryUser` when `withHomeManager = true`.
 
-`home-configs.nix` generates standalone outputs for every user on hosts with
-`withHomeManager = false`, preventing two activation paths for the same user.
-Missing Home Manager user entries stop evaluation with the required path.
-
-The switches are orthogonal: `nixos` controls `nixosConfigurations`, while
-`withHomeManager` controls integrated versus standalone HM. Consequently,
-`nixos = true; withHomeManager = false;` exports both a NixOS configuration and
-separate HM configurations. Host processing only detects and imports expected
-paths; incomplete hosts stop evaluation, and no template files are generated.
+`home-configs.nix` generates standalone outputs for every user on non-NixOS
+hosts (`nixos = false`); missing Home Manager user entries stop evaluation with
+the required path. A NixOS host either integrates Home Manager
+(`withHomeManager = true`) or has none (`withHomeManager = false`), so every
+host has exactly one activation path. Host processing only detects and imports
+expected paths; incomplete hosts stop evaluation, and no template files are
+generated.
 
 ## Validation
 

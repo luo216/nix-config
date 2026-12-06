@@ -21,14 +21,12 @@ Manager defaults:
 The same entry is used in one of two modes:
 
 - Integrated host (`withHomeManager = true`): loaded by `outputs/nixos-configs.nix`.
-- Standalone host (`withHomeManager = false`): exported by `outputs/home-configs.nix`.
+- Non-NixOS host (`nixos = false`): exported standalone by `outputs/home-configs.nix`.
 
-Only one activation mode is exposed for each host. `hasee` and `pixelbook` are
-integrated; `test@kali` is exported as a standalone Home Manager configuration.
-Integrated hosts manage `primaryUser` with Home Manager. Standalone hosts
-generate Home Manager outputs for every listed user. This is independent of
-the `nixos` switch: a NixOS host can use standalone HM to keep its HM generation
-separate from system generations.
+`hasee` and `pixelbook` are integrated; `test@kali` is exported as a standalone
+Home Manager configuration. `vps` is a NixOS host without Home Manager
+(`withHomeManager = false`). Integrated hosts manage `primaryUser` with Home
+Manager; standalone hosts generate Home Manager outputs for every listed user.
 
 The output code checks `home-manager/<hostname>/<username>/default.nix` and
 stops evaluation with the exact missing path. It does not create or modify the
@@ -56,7 +54,7 @@ by Home Manager.
 
 ## Standalone Hosts
 
-For a host with `withHomeManager = false`:
+For a non-NixOS host (`nixos = false`):
 
 ```bash
 nix run .#home-manager -- switch --flake .#<user>@<host>

@@ -74,6 +74,4 @@ in {
     adminPassword = secrets.npsWebPassword;
     allowPorts = ["1080-1081"];
   };
-
-  system.stateVersion = "25.11";
 }

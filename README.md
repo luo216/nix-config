@@ -87,16 +87,17 @@ or Home Manager file is missing.
 
 ## Home Manager Modes
 
-Each HM configuration has exactly one activation mode:
+Home Manager is either integrated into a NixOS host or exported standalone for
+a non-NixOS host:
 
 - `withHomeManager = true`: HM follows NixOS rebuilds or deploy-rs.
-- `withHomeManager = false`: standalone HM outputs are generated.
+- `nixos = false`: standalone `<user>@<host>` HM outputs are generated.
+- `withHomeManager = false` on a NixOS host: no Home Manager (vps).
 
 Hasee and Pixelbook use integrated Home Manager. Kali exports the standalone
 `test@kali` configuration. Integrated Home Manager is generated for
 `primaryUser`; standalone Home Manager is generated for each user listed on a
-host. A NixOS host may set `withHomeManager = false` to keep NixOS and HM
-activations, and therefore their generations, separate.
+host.
 
 ## Common Commands
 
@@ -134,12 +135,6 @@ Rebuild a local host (`deploy = false`, e.g. `hasee`):
 
 ```bash
 sudo nixos-rebuild switch --flake .#hasee
-```
-
-Reinstall a host from scratch (details in [Installation](#installation)):
-
-```bash
-nix run .#install -- vps
 ```
 
 ## cc-switch
@@ -245,11 +240,16 @@ plain Nix value:
 ```nix
 {
   defaultPasswd = "...";
+  npsWebPassword = "...";
   codeServerPassword = "...";
+  mihomoSecret = "...";
+  mihomoSubUrl = "...";
   cpaApiKey = "...";
   cpaManagementKey = "...";
   cfDnsToken = "...";
   cloudflaredToken = "...";
+  cfZone = "...";
+  cfRecords = ["..." "..."];
 }
 ```
 
@@ -294,26 +294,17 @@ The user descriptor must define `username` and `nixosModule`.
 
 ## Installation
 
-Disk installation is destructive. **The flake ships a one-command installer** —
-works for any `nixos = true` host in `outputs/hosts.nix`:
+Disk installation is destructive. Reinstall a `nixos = true` host with
+[nixos-anywhere](https://github.com/nix-community/nixos-anywhere) directly; the
+closure is built locally and pushed over SSH:
 
 ```bash
-nix run .#install -- <hostname>          # e.g. vps, hasee, pixelbook
-```
-
-The app is generated from the host inventory (hosts reference ssh-config
-aliases, so the installer and deploy-rs resolve addresses and ports from
-`~/.ssh/config`), runs the full `nixos-anywhere` pipeline
-(`kexec,disko,install,reboot`) in one pass, and needs **no external network
-access on the target**: the kexec tarball is uploaded from the local
-`artifacts/` copy and the closure is built locally, then both are pushed over
-SSH.
-
-Preparing the kexec tarball (450 MB, gitignored, only needed once):
-
-```bash
-nix build github:nix-community/nixos-images#packages.x86_64-linux.kexec-installer-nixos-unstable-noninteractive
-cp result/nixos-kexec-installer-*.tar.gz artifacts/
+nix run github:nix-community/nixos-anywhere -- \
+  --phases kexec,disko,install,reboot \
+  --generate-hardware-config nixos-facter ./nixos/factors/<hostname>.json \
+  --flake .#<hostname> \
+  --target-host root@<ssh-alias> \
+  --sudo
 ```
 
 Bootstrap notes learned from real installs:
@@ -322,21 +313,10 @@ Bootstrap notes learned from real installs:
   the admin public keys before running the installer.
 - The target only needs SSH + `tar`/`gzip` (and `kexec` via the distro
   package manager for non-NixOS targets). Everything else comes from here.
+- The kexec phase downloads the kexec image on the target; pass
+  `--kexec <tarball>` with a locally built image when the target has no
+  external network access.
 - Never reboot between the disko and install phases — the disk has no
   bootloader until `install` completes, and a reboot there bricks the
   machine into the provider rescue system.
-
-Manual invocation (e.g. generating a new facter report on unknown hardware):
-
-```bash
-nix run github:nix-community/nixos-anywhere -- \
-  --phases disko,install,reboot \
-  --generate-hardware-config nixos-facter ./nixos/factors/<hostname>.json \
-  --flake .#<hostname> \
-  --target-host nixos@<installer-ip> \
-  --sudo
-```
-
-The user performs builds, installation, activation, reboot, and runtime
-validation.
 
