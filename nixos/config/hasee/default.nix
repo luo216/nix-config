@@ -25,6 +25,7 @@ in {
     outputs.nixosModules.ventoy-insecure
     outputs.nixosModules.wine-gui-tools
     outputs.nixosModules.virtualizationHost
+    ./mihomo.nix
   ];
 
   boot = {
@@ -267,11 +268,6 @@ in {
   programs = {
     zsh.enable = true;
     dconf.enable = true;
-    clash-verge = {
-      enable = true;
-      serviceMode = true;
-      tunMode = true;
-    };
 
     # 奎享雕刻写字机器人上位机。串口走内核自带的 ch341 驱动，
     # 用户侧的 dialout 组归属见 nixos/users/hasee/steve。
