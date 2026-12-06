@@ -11,6 +11,9 @@
   systemdMinimal,
   glib,
   pulseaudio,
+  pipewire,
+  dbus,
+  xkeyboard-config,
   libXext,
   libX11,
   libXrandr,
@@ -43,13 +46,13 @@
   libpng,
   libayatana-appindicator,
 }: let
-  version = "4.9.6.0";
+  version = "5.2.4.0";
   todesk-unwrapped = stdenv.mkDerivation (finalAttrs: {
     pname = "todesk-unwrapped";
     version = version;
     src = fetchurl {
       url = "https://dl.todesk.com/linux/todesk-v${version}-amd64.deb";
-      hash = "sha256-t+KgiUmW7k40/LPd+zlpLHKUPAWxM6c69J9IBD19rBY=";
+      hash = "sha256-wlQZmZYBg3t4jcnYzhE+CWM5E6vJp9cHtc5PuzR7sv8=";
       # dl.todesk.com is behind Tencent EdgeOne WAF, which fingerprints the
       # HTTP/2 stack and serves an anti-bot captcha page instead of the .deb.
       # Forcing HTTP/1.1 plus a browser-ish UA gets the real archive.
@@ -85,6 +88,9 @@ in
     targetPkgs = pkgs: [
       todesk-unwrapped
       pulseaudio
+      pipewire
+      dbus
+      xkeyboard-config
       nspr
       kmod
       libXi
@@ -125,12 +131,15 @@ in
       "--tmpfs /opt/todesk"
       "--bind /var/lib/todesk /opt/todesk/config"
       "--bind ${todesk-unwrapped}/bin /opt/todesk/bin"
+      # 5.x bundles libpipewire/xcb libraries in opt/todesk/lib
+      "--bind ${todesk-unwrapped}/opt/todesk/lib /opt/todesk/lib"
       "--bind /var/lib/todesk /etc/todesk"
     ];
     runScript = writeShellScript "ToDesk.sh" ''
       export LIBVA_DRIVER_NAME=iHD
       export LIBVA_DRIVERS_PATH=${todesk-unwrapped}/bin
-      export LD_LIBRARY_PATH=/opt/todesk/bin''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+      export XKB_CONFIG_ROOT=${xkeyboard-config}/share/X11/xkb
+      export LD_LIBRARY_PATH=/opt/todesk/lib:/opt/todesk/bin''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
       if [ "''${1}" = 'service' ]
       then
           /opt/todesk/bin/ToDesk_Service
