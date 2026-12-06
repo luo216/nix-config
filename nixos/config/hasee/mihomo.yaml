@@ -7,6 +7,8 @@
 # file fetched by mihomo-sub-update.
 
 mode: rule
+# Needed so PROCESS-NAME rules can identify ToDesk traffic coming via TUN.
+find-process-mode: always
 log-level: info
 ipv6: true
 mixed-port: 7897
@@ -141,6 +143,11 @@ dns:
     # cloudflared caches numeric addresses and breaks if handed a fake-IP.
     - +.argotunnel.com
     - +.v2.argotunnel.com
+    # ToDesk resolves relay/center hosts itself and mixes hardcoded IPs with
+    # DNS; hand it real addresses and keep it off fake-IP.
+    - +.todesk.com
+    - +.todesk.com.cn
+    - +.todeskcdn.com
 
 proxy-providers:
   smjc:
@@ -215,6 +222,13 @@ rules:
   - IP-CIDR,fe80::/10,DIRECT,no-resolve
   - IP-CIDR,ff00::/8,DIRECT,no-resolve
   - RULE-SET,private_domain,DIRECT,no-resolve
+  # ToDesk (remote desktop) must never go through the airport proxy: it
+  # needs direct TCP/UDP to hardcoded relay IPs and P2P peers. Routing it
+  # through the proxy causes stuck "connecting" and mid-session drops.
+  - PROCESS-NAME,ToDesk_Service,DIRECT
+  - PROCESS-NAME,ToDesk,DIRECT
+  - PROCESS-NAME,ToDesk_Session,DIRECT
+  - PROCESS-NAME,todesk,DIRECT
   - IP-CIDR,5.28.195.0/24,REJECT,no-resolve
   - DOMAIN,safebrowsing.urlsec.qq.com,DIRECT
   - DOMAIN,safebrowsing.googleapis.com,DIRECT
