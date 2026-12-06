@@ -37,58 +37,12 @@
   libpsl,
   libkrb5,
   xkeyboard_config,
-  libsForQt5,
   pkg-config,
-  fetchFromGitHub,
-  cmake,
-  ninja,
-  wireplumber,
-  libportal,
-  xdg-desktop-portal,
   opencv4WithoutCuda,
   pipewire,
   fetchgit,
 }:
 let
-  wemeet-wayland-screenshare = stdenv.mkDerivation {
-    pname = "wemeet-wayland-screenshare";
-    version = "0-unstable-2025-05-31";
-
-    src = fetchFromGitHub {
-      owner = "xuwd1";
-      repo = "wemeet-wayland-screenshare";
-      rev = "7f338966e162612b09d838512b11af5901414d05";
-      hash = "sha256-UtPcgEa+9KrF4CblC8D4oClvVJs+a5DWtwH/fD7puVs=";
-      fetchSubmodules = true;
-    };
-
-    nativeBuildInputs = [
-      cmake
-      ninja
-      pkg-config
-    ];
-
-    buildInputs = [
-      wireplumber
-      libportal
-      xdg-desktop-portal
-      libsForQt5.qtwayland
-      opencv4WithoutCuda
-      pipewire
-      libxdamage
-      libxrandr
-      libx11
-    ];
-
-    dontWrapQtApps = true;
-
-    meta = {
-      description = "Hooked WeMeet that enables screenshare on Wayland";
-      homepage = "https://github.com/xuwd1/wemeet-wayland-screenshare";
-      license = lib.licenses.mit;
-    };
-  };
-
   # for mitigating file transfer crashes
   libwemeetwrap = stdenv.mkDerivation {
     pname = "libwemeetwrap";
@@ -212,6 +166,46 @@ let
     };
   };
 
+  # libdbus shim for WeMeet's portal screen sharing:
+  # - forces cursor_mode=embedded (WeMeet asks for a hidden cursor)
+  # - holds Start until SelectSources' Response arrives (WeMeet otherwise
+  #   races and the portal rejects with "Sources not selected")
+  wemeet-portal-fix = stdenv.mkDerivation {
+    pname = "wemeet-portal-fix";
+    version = "0-unstable-2026-12-06";
+
+    src = ./wemeet-portal-fix.c;
+
+    dontUnpack = true;
+    dontWrapQtApps = true;
+
+    nativeBuildInputs = [ pkg-config ];
+    buildInputs = [ dbus ];
+
+    buildPhase = ''
+      runHook preBuild
+
+      $CC $CFLAGS -Wall -Wextra -fPIC -shared \
+        -o libwemeet-portal-fix.so $src \
+        $(pkg-config --cflags --libs dbus-1) -ldl
+
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+
+      install -Dm755 ./libwemeet-portal-fix.so $out/lib/libwemeet-portal-fix.so
+
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Fix WeMeet portal screen sharing (cursor mode and Start race)";
+      license = lib.licenses.mit;
+    };
+  };
+
   selectSystem =
     attrs:
     attrs.${stdenv.hostPlatform.system}
@@ -278,7 +272,7 @@ stdenv.mkDerivation {
     # bundled libcurl depends on openssl 1.1 which is not available in nixpkgs
     rm -f $out/app/wemeet/lib/libcurl.so
     substituteInPlace $out/share/applications/wemeetapp.desktop \
-      --replace-fail "/opt/wemeet/wemeetapp.sh" "wemeet-xwayland" \
+      --replace-fail "/opt/wemeet/wemeetapp.sh" "wemeet" \
       --replace-fail "/opt/wemeet/wemeet.svg" "wemeet"
     substituteInPlace $out/app/wemeet/bin/qt.conf \
       --replace-fail "Prefix = ../" "Prefix = $out/app/wemeet/lib"
@@ -318,33 +312,40 @@ stdenv.mkDerivation {
         "--set QT_STYLE_OVERRIDE fusion"
         "--set IBUS_USE_PORTAL 1"
         "--set XKB_CONFIG_ROOT ${xkeyboard_config}/share/X11/xkb"
-        "--prefix LD_LIBRARY_PATH : $out/app/wemeet/lib:$out/translations:${libxext}/lib:${libxdamage}/lib:${opencv4WithoutCuda}/lib:${libxrandr}/lib"
+        # The screen share module dlopens libpipewire-0.3.so.0; without
+        # ${pipewire}/lib on the loader path the helper init fails and the
+        # client wrongly tells the user to install xdg-desktop-portal.
+        "--prefix LD_LIBRARY_PATH : ${pipewire}/lib:$out/app/wemeet/lib:$out/translations:${libxext}/lib:${libxdamage}/lib:${opencv4WithoutCuda}/lib:${libxrandr}/lib"
         "--prefix PATH : $out/app/wemeet/bin"
         "--prefix QT_PLUGIN_PATH : $out/app/wemeet/plugins"
       ];
-      commonWrapperArgs = baseWrapperArgs ++ [
-        "--prefix LD_PRELOAD : ${libwemeetwrap}/lib/libwemeetwrap.so:${wemeet-x11-fix}/lib/libwemeet-x11-fix.so:${wemeet-camera-fix}/lib/libwemeet-camera-fix.so"
-        "--run 'if [[ $XDG_SESSION_TYPE == \"wayland\" ]]; then export LD_PRELOAD=${wemeet-wayland-screenshare}/lib/wemeet/libhook.so\${LD_PRELOAD:+:$LD_PRELOAD}; fi'"
-      ];
-      xwaylandWrapperArgs = baseWrapperArgs ++ [
+      preloadFixes = "${libwemeetwrap}/lib/libwemeetwrap.so:${wemeet-x11-fix}/lib/libwemeet-x11-fix.so:${wemeet-camera-fix}/lib/libwemeet-camera-fix.so:${wemeet-portal-fix}/lib/libwemeet-portal-fix.so";
+      wrapperArgs = baseWrapperArgs ++ [
+        # Run the UI under XWayland: native Wayland forbids client-side
+        # window positioning/moving (share toolbar) and blocks background
+        # clipboard access (remote-control clipboard sync). Screen sharing
+        # still goes through the portal thanks to WEMEET_XWAYLAND below.
         "--set XDG_SESSION_TYPE x11"
         "--set QT_QPA_PLATFORM xcb"
+        "--set QT_AUTO_SCREEN_SCALE_FACTOR 1"
         "--unset WAYLAND_DISPLAY"
-        "--prefix LD_PRELOAD : ${libwemeetwrap}/lib/libwemeetwrap.so:${wemeet-x11-fix}/lib/libwemeet-x11-fix.so:${wemeet-camera-fix}/lib/libwemeet-camera-fix.so:${wemeet-wayland-screenshare}/lib/wemeet/libhook.so"
+        # WeMeet's internal IsUseXDGDesktopPortal() gates on this variable;
+        # without it the client falls back to legacy X11 capture (black
+        # frames on Wayland) instead of using the ScreenCast portal.
+        "--set WEMEET_XWAYLAND 1"
+        "--prefix LD_PRELOAD : ${preloadFixes}"
       ];
     in
     ''
       makeWrapper $out/app/wemeet/bin/wemeetapp $out/bin/wemeet \
-        ${lib.concatStringsSep " " commonWrapperArgs}
-      makeWrapper $out/app/wemeet/bin/wemeetapp $out/bin/wemeet-xwayland \
-        ${lib.concatStringsSep " " xwaylandWrapperArgs}
+        ${lib.concatStringsSep " " wrapperArgs}
     '';
 
   meta = {
     description = "Tencent Video Conferencing";
     homepage = "https://wemeet.qq.com";
     license = lib.licenses.unfree;
-    mainProgram = "wemeet-xwayland";
+    mainProgram = "wemeet";
     platforms = [
       "x86_64-linux"
       "aarch64-linux"
