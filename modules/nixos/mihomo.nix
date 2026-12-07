@@ -45,7 +45,7 @@ in {
   services.mihomo = {
     enable = true;
     tunMode = true;
-    webui = pkgs.metacubexd;
+    webui = pkgs.zashboard;
     configFile = configFile;
   };
 

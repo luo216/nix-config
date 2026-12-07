@@ -9,8 +9,6 @@
 # file fetched by mihomo-sub-update.
 
 mode: rule
-# Needed so PROCESS-NAME rules can identify ToDesk traffic coming via TUN.
-find-process-mode: always
 log-level: info
 ipv6: true
 mixed-port: 7897
@@ -145,8 +143,8 @@ dns:
     # cloudflared caches numeric addresses and breaks if handed a fake-IP.
     - +.argotunnel.com
     - +.v2.argotunnel.com
-    # ToDesk resolves relay/center hosts itself and mixes hardcoded IPs with
-    # DNS; hand it real addresses and keep it off fake-IP.
+    # ToDesk resolves relay/center hosts itself and caches the addresses;
+    # hand it real ones so the cache stays valid across mihomo restarts.
     - +.todesk.com
     - +.todesk.com.cn
     - +.todeskcdn.com
@@ -163,14 +161,17 @@ proxy-groups:
     use:
       - smjc
     url: https://www.gstatic.com/generate_204
-    interval: 300
-    tolerance: 100
+    interval: 120
+    tolerance: 50
+    expected-status: 204
+    lazy: false
   - name: 三毛机场
     type: select
     use:
       - smjc
     proxies:
       - ♻️ 自动选择
+      - DIRECT
 
 rule-providers:
   private_domain:
@@ -224,13 +225,9 @@ rules:
   - IP-CIDR,fe80::/10,DIRECT,no-resolve
   - IP-CIDR,ff00::/8,DIRECT,no-resolve
   - RULE-SET,private_domain,DIRECT,no-resolve
-  # ToDesk (remote desktop) must never go through the airport proxy: it
-  # needs direct TCP/UDP to hardcoded relay IPs and P2P peers. Routing it
-  # through the proxy causes stuck "connecting" and mid-session drops.
-  - PROCESS-NAME,ToDesk_Service,DIRECT
-  - PROCESS-NAME,ToDesk,DIRECT
-  - PROCESS-NAME,ToDesk_Session,DIRECT
-  - PROCESS-NAME,todesk,DIRECT
+  # cloudflared edge (region*.v2.argotunnel.com:7844) must go through the
+  # airport: the direct path accepts TCP but resets TLS (SNI-based blocking),
+  # so forcing it DIRECT breaks the tunnel and the public services behind it.
   - IP-CIDR,5.28.195.0/24,REJECT,no-resolve
   - DOMAIN,safebrowsing.urlsec.qq.com,DIRECT
   - DOMAIN,safebrowsing.googleapis.com,DIRECT
