@@ -143,6 +143,7 @@ in {
     fnm # Fast Node version manager (per-project Node versions)
     tree-sitter # Tree-sitter CLI
     uv # Python package installer (uvx for running tools)
+    fx # Vercel Labs coding agent (DeepSeek key injected from secrets at runtime)
 
     # === LSP 服务器 ===
     clang-tools # clangd for C/C++

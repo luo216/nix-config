@@ -54,6 +54,13 @@ in {
             ${pkgs.fnm}/bin/fnm use "$@"
           }
 
+          # Continue this repo's latest fx session from any directory inside it.
+          fxc() {
+            local root
+            root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+            (cd "$root" && fx ask --resume last "$@")
+          }
+
           export FONTCONFIG_FILE="${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
           KEYTIMEOUT=25
         '';

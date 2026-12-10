@@ -7,6 +7,7 @@ pkgs: {
   claude-desktop = pkgs.callPackage ./claude-desktop.nix {};
   cpa = pkgs.callPackage ./cpa.nix {};
   google-chrome-stable = pkgs.callPackage ./google-chrome-stable.nix {};
+  fx = pkgs.callPackage ./fx.nix {};
   kdraw = pkgs.callPackage ./kdraw.nix {};
   nps-ehang = pkgs.callPackage ./nps-ehang.nix {};
   qq = pkgs.callPackage ./qq.nix {};
