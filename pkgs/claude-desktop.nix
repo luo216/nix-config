@@ -170,6 +170,7 @@ in
         $out/bin/claude-desktop \
         --add-flags "--no-sandbox" \
         --set ELECTRON_DISABLE_SANDBOX 1 \
+        --prefix PATH : /run/wrappers/bin \
         --prefix VK_ADD_DRIVER_FILES : \
           "${addDriverRunpath.driverLink}/share/vulkan/icd.d"
 

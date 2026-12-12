@@ -11,6 +11,7 @@ in {
   # Import modular configurations
   imports = [
     outputs.homeManagerModules.customCpa # CLI Proxy API
+    outputs.homeManagerModules.customCcWechat # WeChat ↔ Claude Code daemon
     outputs.homeManagerModules.customTmux # Terminal multiplexer (tmux)
     outputs.homeManagerModules.customFcitx5 # Chinese input method (fcitx5)
     outputs.homeManagerModules.customRainbarf # CPU load monitor (rainbarf)
@@ -261,6 +262,8 @@ in {
       apiKeys = [secrets.cpaApiKey];
       managementSecretKey = secrets.cpaManagementKey;
     };
+
+    customCcWechat.enable = true;
   };
 
   programs = {

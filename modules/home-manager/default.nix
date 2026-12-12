@@ -1,4 +1,5 @@
 {
+  customCcWechat = import ./customCcWechat.nix;
   customCpa = import ./customCpa.nix;
   customCtfMsf = import ./customCtfMsf.nix;
   customFcitx5 = import ./customFcitx5.nix;
