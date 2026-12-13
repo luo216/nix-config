@@ -102,23 +102,30 @@ sudoedit /home/test/.ssh/authorized_keys   # paste Hasee ~/.ssh/id_ed25519.pub
 sudo chown test:test /home/test/.ssh/authorized_keys
 sudo chmod 0600 /home/test/.ssh/authorized_keys
 
-echo 'test ALL=(ALL:ALL) NOPASSWD: ALL' \
+echo 'test ALL=(ALL:ALL) ALL' \
   | sudo tee /etc/sudoers.d/90-test >/dev/null
 sudo chmod 0440 /etc/sudoers.d/90-test
 sudo visudo -cf /etc/sudoers.d/90-test
+
+# Give test a password: lightdm needs one for the graphical login, and sudo
+# authenticates with it. No NOPASSWD rule by design.
+sudo passwd test
 ```
 
 Verify key-only access from Hasee:
 
 ```bash
-ssh -o BatchMode=yes test@$KALI 'id; sudo -n true'
+ssh -o BatchMode=yes test@$KALI 'id'
 ```
+
+Remote automation that needs root must now authenticate: use `ssh -tt` and
+answer the prompt, or `echo <password> | sudo -S <command>`.
 
 ### 2. Nix (official multi-user installer)
 
 Install with the official script, not apt. The installer creates the `nixbld`
 build users, `/nix`, and the `nix-daemon` systemd units; run it as `test` and
-it will call sudo:
+it will call sudo, prompting for test's password:
 
 ```bash
 ssh test@$KALI
