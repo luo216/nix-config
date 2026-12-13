@@ -172,6 +172,19 @@ The backup suffix keeps Kali's original `.zshrc` as `.zshrc.hm-backup` during
 the first activation. The profile does not manage GUI applications, so Kali's
 native QTerminal remains the default.
 
+SSH from Hasee's Ghostty terminal sends `TERM=xterm-ghostty`, which has no
+terminfo entry on Debian. zsh then falls back to a broken display mode where
+typed characters appear duplicated. Install the compiled entry into the user
+database once:
+
+```bash
+ssh test@$KALI 'mkdir -p ~/.terminfo/x'
+scp "$(nix build nixpkgs#ghostty.terminfo --no-link --print-out-paths)/share/terminfo/x/xterm-ghostty" \
+  test@$KALI:/home/test/.terminfo/x/
+```
+
+Verify with `ssh test@$KALI` and check that typing does not leave leftovers.
+
 ### 4. Credentials (by hand, outside the Nix store)
 
 Provision the DeepSeek key once at a path owned by `test` (mode 600). The VM
