@@ -174,12 +174,15 @@ native QTerminal remains the default.
 
 ### 4. Credentials (by hand, outside the Nix store)
 
-Provision the DeepSeek key once at a path owned by `test` (mode 600):
+Provision the DeepSeek key once at a path owned by `test` (mode 600). The VM
+uses a dedicated key (`secrets/api-key/deepseek-api-vm.key` on Hasee), separate
+from the host key so a compromised VM can be cut off by deleting just that one
+key in the DeepSeek console:
 
 ```bash
 ssh test@$KALI
 install -d -m 0700 ~/.config/secrets/api-key
-# paste the sk- line from Hasee's Share/config/secrets/api-key/deepseek-api.key
+# paste the sk- line from Hasee's Share/config/secrets/api-key/deepseek-api-vm.key
 install -m 0600 /dev/stdin ~/.config/secrets/api-key/deepseek-api.key
 ```
 
