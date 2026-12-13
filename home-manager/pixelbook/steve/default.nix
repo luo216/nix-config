@@ -68,6 +68,10 @@
       natural-scroll = true;
       click-method = "fingers";
     };
+    # Same hotkey on hasee and pixelbook (both Apple-style keyboards, no Print key)
+    "org/gnome/shell/keybindings" = {
+      show-screenshot-ui = ["Print" "<Super><Shift>s"];
+    };
     "org/gnome/settings-daemon/plugins/power" = {
       sleep-inactive-ac-type = "suspend";
       sleep-inactive-battery-type = "suspend";
