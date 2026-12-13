@@ -10,7 +10,7 @@ disk layouts, hardware reports, and deploy-rs nodes.
 |------|---------|--------------|--------------|---------------|
 | `pixelbook` | GNOME Wayland | `steve` | Integrated | `192.168.31.76` |
 | `hasee` | GNOME Wayland | `steve` | Integrated | `192.168.31.129` |
-| `kali` | XFCE X11 | `test` | Standalone (`test@kali`) | `192.168.122.117` |
+| `kali` | XFCE X11 | `test` | Standalone (`test@kali`) | DHCP, not deployable |
 
 Hasee uses Intel for GNOME and display output. NVIDIA PRIME render offload is
 enabled for selected applications; Steam defaults to the RTX 3050.

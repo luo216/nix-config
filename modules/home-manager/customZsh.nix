@@ -55,11 +55,14 @@ in {
           }
 
           # Continue this repo's latest fx session from any directory inside it.
-          fxc() {
-            local root
-            root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
-            (cd "$root" && fx ask --resume last "$@")
-          }
+          # Only defined when fx is installed; hosts without it skip the helper.
+          if command -v fx >/dev/null 2>&1; then
+            fxc() {
+              local root
+              root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+              (cd "$root" && fx ask --resume last "$@")
+            }
+          fi
 
           export FONTCONFIG_FILE="${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
           KEYTIMEOUT=25
