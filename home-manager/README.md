@@ -76,8 +76,7 @@ daemon, and the fx / Claude Code credentials are one-time imperative steps.
 Everything else (packages, zsh, tmux, fonts) comes from the standalone
 `test@kali` profile.
 
-The VM lives on the `images` pool (`/data/libvirt/images` on Hasee). Its
-address is DHCP, so resolve it each time instead of assuming one:
+Resolve the VM's DHCP address:
 
 ```bash
 virsh --connect qemu:///system domifaddr kali-2026-2
@@ -98,7 +97,7 @@ sudo apt-get update
 sudo apt-get install -y zsh
 sudo useradd --create-home --shell /usr/bin/zsh --groups sudo test
 sudo install -d -m 0700 -o test -g test /home/test/.ssh
-sudoedit /home/test/.ssh/authorized_keys   # paste Hasee ~/.ssh/id_ed25519.pub
+sudoedit /home/test/.ssh/authorized_keys   # paste the admin public key
 sudo chown test:test /home/test/.ssh/authorized_keys
 sudo chmod 0600 /home/test/.ssh/authorized_keys
 
@@ -107,8 +106,7 @@ echo 'test ALL=(ALL:ALL) ALL' \
 sudo chmod 0440 /etc/sudoers.d/90-test
 sudo visudo -cf /etc/sudoers.d/90-test
 
-# Give test a password: lightdm needs one for the graphical login, and sudo
-# authenticates with it. No NOPASSWD rule by design.
+# Give test a password for lightdm and sudo authentication (no NOPASSWD rule).
 sudo passwd test
 ```
 
@@ -132,8 +130,7 @@ ssh test@$KALI
 curl -L https://nixos.org/nix/install | sh -s -- --daemon
 ```
 
-Enable flakes and point at public mirrors. Keep the installer's
-`build-users-group = nixbld` line, or builds fail later:
+Enable flakes and point at public mirrors. Keep `build-users-group = nixbld`:
 
 ```bash
 sudo tee /etc/nix/nix.conf >/dev/null <<'CONF'
@@ -146,8 +143,7 @@ CONF
 sudo systemctl restart nix-daemon.service
 ```
 
-Non-interactive SSH does not read `/etc/profile.d/nix.sh`; prefix the daemon
-profile explicitly in remote commands:
+For non-interactive SSH, prepend the Nix profile to `PATH`:
 
 ```bash
 ssh test@$KALI 'export PATH=/nix/var/nix/profiles/default/bin:$PATH; nix --version'
@@ -155,9 +151,7 @@ ssh test@$KALI 'export PATH=/nix/var/nix/profiles/default/bin:$PATH; nix --versi
 
 ### 3. Synchronize and activate
 
-`secrets/local.nix` holds Hasee's plaintext keys and must never reach the
-pentest VM. The Kali profile does not read `outputs.secrets`, so evaluation
-still succeeds without it:
+Exclude `secrets/local.nix`; the Kali profile does not read `outputs.secrets`:
 
 ```bash
 rsync -a --delete \
@@ -175,14 +169,11 @@ nix flake check --no-build path:.
 nix run path:.#home-manager -- switch --flake path:.#test@kali -b hm-backup
 ```
 
-The backup suffix keeps Kali's original `.zshrc` as `.zshrc.hm-backup` during
-the first activation. The profile does not manage GUI applications, so Kali's
-native QTerminal remains the default.
+`-b hm-backup` backs up existing files on first activation. The profile does
+not manage GUI applications; Kali's native QTerminal remains the default.
 
-SSH from Hasee's Ghostty terminal sends `TERM=xterm-ghostty`, which has no
-terminfo entry on Debian. zsh then falls back to a broken display mode where
-typed characters appear duplicated. Install the compiled entry into the user
-database once:
+`TERM=xterm-ghostty` has no terminfo entry on Debian. Install the compiled entry
+into the user database once:
 
 ```bash
 ssh test@$KALI 'mkdir -p ~/.terminfo/x'
@@ -190,29 +181,22 @@ scp "$(nix build nixpkgs#ghostty.terminfo --no-link --print-out-paths)/share/ter
   test@$KALI:/home/test/.terminfo/x/
 ```
 
-Verify with `ssh test@$KALI` and check that typing does not leave leftovers.
-
 ### 4. Credentials (by hand, outside the Nix store)
 
-Provision the DeepSeek key once at a path owned by `test` (mode 600). The VM
-uses a dedicated key (`secrets/api-key/deepseek-api-vm.key` on Hasee), separate
-from the host key so a compromised VM can be cut off by deleting just that one
-key in the DeepSeek console:
+Provision the DeepSeek key once at a path owned by `test` (mode 600):
 
 ```bash
 ssh test@$KALI
 install -d -m 0700 ~/.config/secrets/api-key
-# paste the sk- line from Hasee's Share/config/secrets/api-key/deepseek-api-vm.key
+# paste the sk- line of the DeepSeek VM key
 install -m 0600 /dev/stdin ~/.config/secrets/api-key/deepseek-api.key
 ```
 
-The profile exports `DEEPSEEK_KEY_FILE` at that path, so `fx` finds the key
-without any further setup; `~/.fx/settings.json` only holds the DeepSeek
-provider definition (`deepseek-flash`, `https://api.deepseek.com/v1`).
+The profile exports `DEEPSEEK_KEY_FILE` at that path; `~/.fx/settings.json`
+holds the DeepSeek provider definition (`deepseek-flash`,
+`https://api.deepseek.com/v1`).
 
-Claude Code goes through cc-switch. The built-in `deepseek` template is
-Codex-only, so register a custom Claude provider. The model must be a full
-Anthropic-style ID: DeepSeek rejects the bare alias `haiku`.
+Claude Code goes through cc-switch; register a custom Claude provider:
 
 ```bash
 cc-switch -a claude provider add --template custom --id deepseek --name DeepSeek \
@@ -223,9 +207,7 @@ cc-switch -a claude provider switch deepseek
 chmod 600 ~/.claude/settings.json
 ```
 
-cc-switch writes the token into `~/.claude/settings.json`, whose `env` block
-overrides any exported `ANTHROPIC_*` variables; fix the model there if it is
-ever changed to a bare alias.
+cc-switch writes the token into `~/.claude/settings.json`.
 
 Smoke test:
 

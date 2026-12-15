@@ -27,7 +27,7 @@
 | `docker-easyconnect` | EasyConnect VPN container |
 | `dnsmasq-dhcp` | Optional DHCP server |
 | `kdraw` | 奎享 writing-robot host software and serial permissions |
-| `mihomo` | Mihomo proxy daemon (Clash Verge replacement) |
+| `mihomo` | Mihomo proxy daemon |
 | `network-printers` | Declarative network printers |
 | `nps-ehang` | NPS reverse proxy service |
 | `pixelbook-go-audio` | Pixelbook Go AVS audio support |

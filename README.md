@@ -307,16 +307,5 @@ nix run github:nix-community/nixos-anywhere -- \
   --sudo
 ```
 
-Bootstrap notes learned from real installs:
-
-- Fresh images often ship `PubkeyAuthentication no`; enable it and install
-  the admin public keys before running the installer.
-- The target only needs SSH + `tar`/`gzip` (and `kexec` via the distro
-  package manager for non-NixOS targets). Everything else comes from here.
-- The kexec phase downloads the kexec image on the target; pass
-  `--kexec <tarball>` with a locally built image when the target has no
-  external network access.
-- Never reboot between the disko and install phases — the disk has no
-  bootloader until `install` completes, and a reboot there bricks the
-  machine into the provider rescue system.
-
+> Do not reboot between the disko and install phases; the disk has no
+> bootloader until `install` completes.
